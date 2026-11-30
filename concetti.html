@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Firmament - Chioma dell'Albero</title>
+  <style>
+    /* =========================================
+       ESTETICA DI BASE & CURSORE (MONOCROMATICO)
+       ========================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="%23ffffff" stroke-width="1"><path d="M12 0L13.5 10.5L24 12L13.5 13.5L12 24L10.5 13.5L0 12L10.5 10.5Z" fill="black"/></svg>') 14 14, auto;
+    }
+
+    body {
+      background-color: #000;
+      color: #fff;
+      font-family: 'Georgia', serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    /* Cornice e Scanlines TV ad alta definizione */
+    .magic-tech-frame {
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      z-index: 1000;
+      pointer-events: none;
+      border: 20px solid #030303;
+      border-image: repeating-linear-gradient(45deg, #000000, #000000 10px, #111111 10px, #111111 20px) 30;
+      box-shadow: inset 0 0 150px rgba(0,0,0,1), inset 0 0 50px rgba(255,255,255,0.03);
+      border-radius: 20px;
+    }
+
+    .scanlines {
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      z-index: 999;
+      pointer-events: none;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
+      background-size: 100% 4px;
+      opacity: 0.8;
+    }
+
+    /* =========================================
+       INTRO BUCO NERO (FULLSCREEN EXPANSION & SHAKE)
+       ========================================= */
+    #blackhole-intro {
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background-color: #000;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: opacity 0.5s ease;
+    }
+
+    .singularity-container {
+      position: relative;
+      width: 250px;
+      height: 250px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: transform 0.8s cubic-bezier(0.77, 0, 0.175, 1);
+    }
+
+    .singularity-core {
+      width: 50px;
+      height: 50px;
+      background-color: #000;
+      border-radius: 50%;
+      box-shadow: 0 0 40px 15px #fff, inset 0 0 20px #fff;
+      animation: chargeSingularity 3.5s ease-in-out infinite;
+      z-index: 3;
+    }
+
+    .accretion-disk-1 {
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      border: 2px dashed rgba(255,255,255,0.6);
+      border-radius: 50%;
+      animation: spinDisk 5s linear infinite;
+    }
+
+    .accretion-disk-2 {
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      animation: spinDiskReverse 7s linear infinite;
+    }
+
+    .accretion-disk-3 {
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      border: 1px dotted rgba(255,255,255,0.2);
+      border-radius: 50%;
+      animation: spinDisk 10s linear infinite;
+    }
+
+    @keyframes chargeSingularity {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 30px 10px #fff, inset 0 0 15px #fff; }
+      50% { transform: scale(2.8); box-shadow: 0 0 100px 40px #fff, inset 0 0 40px #fff; }
+    }
+
+    @keyframes spinDisk {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinDiskReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    .intro-prompt {
+      margin-top: 60px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9rem;
+      letter-spacing: 5px;
+      color: #aaa;
+      text-transform: uppercase;
+      text-shadow: 0 0 15px rgba(255,255,255,0.7);
+      animation: blinkPrompt 1.2s infinite;
+      text-align: center;
+      padding: 0 20px;
+      transition: opacity 0.3s ease;
+    }
+
+    @keyframes blinkPrompt {
+      0%, 100% { opacity: 0.2; }
+      50% { opacity: 1; }
+    }
+
+    /* Fase 1: Espansione totale del buco nero su tutto lo schermo */
+    #blackhole-intro.expanding .singularity-container {
+      transform: scale(25);
+    }
+    #blackhole-intro.expanding .intro-prompt {
+      opacity: 0;
+    }
+
+    /* Fase 2: Scuotimento violento della schermata */
+    body.heavy-shaking {
+      animation: screenShake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      10% { transform: translate(-12px, -8px) rotate(-1deg); }
+      20% { transform: translate(15px, 10px) rotate(1.5deg); }
+      30% { transform: translate(-15px, 12px) rotate(-1.5deg); }
+      40% { transform: translate(12px, -10px) rotate(1deg); }
+      50% { transform: translate(-8px, 8px) rotate(-0.5deg); }
+      60% { transform: translate(8px, -6px) rotate(0.5deg); }
+      70% { transform: translate(-4px, 4px) rotate(0deg); }
+      80% { transform: translate(2px, -2px) rotate(0deg); }
+    }
+
+    /* =========================================
+       INTERfACCIA PRINCIPALE (HOME & TITOLO)
+       ========================================= */
+    .home-button {
+      position: absolute;
+      top: 40px;
+      left: 40px;
+      z-index: 100;
+      font-family: 'Courier New', monospace;
+      font-size: 0.8rem;
+      color: #aaa;
+      text-decoration: none;
+      background: rgba(10, 10, 10, 0.9);
+      border: 1px solid #444;
+      padding: 8px 16px;
+      border-radius: 4px;
+      letter-spacing: 2px;
+      transition: all 0.3s ease;
+    }
+
+    .home-button:hover {
+      color: #fff;
+      border-color: #fff;
+      box-shadow: 0 0 15px rgba(255,255,255,0.4);
+      background: #000;
+    }
+
+    .header-title {
+      position: absolute;
+      top: 40px;
+      text-align: center;
+      z-index: 10;
+    }
+
+    .header-title h1 {
+      font-size: 1.8rem;
+      letter-spacing: 6px;
+      color: #fff;
+      text-transform: uppercase;
+      text-shadow: 0 0 12px rgba(255,255,255,0.5);
+      margin-bottom: 5px;
+    }
+
+    .header-title p {
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+      color: #888;
+      letter-spacing: 2px;
+    }
+
+    /* =========================================
+       STRUTTURA DELL'ALBERO (VISTA ZENITHALE)
+       ========================================= */
+    .tree-canopy {
+      position: relative;
+      width: 500px;
+      height: 500px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      animation: subtlePulse 8s ease-in-out infinite;
+    }
+
+    @keyframes subtlePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+
+    .tree-branches {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0; left: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .branch-line {
+      stroke: #444;
+      stroke-width: 2;
+      stroke-dasharray: 4 4;
+      animation: flowBranch 20s linear infinite;
+    }
+
+    @keyframes flowBranch {
+      from { stroke-dashoffset: 40; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .tree-trunk {
+      width: 90px;
+      height: 90px;
+      background: radial-gradient(circle, #1a1a1a 0%, #000 80%);
+      border: 1px solid #777;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 5;
+      box-shadow: 0 0 35px rgba(255,255,255,0.2), inset 0 0 15px rgba(255,255,255,0.25);
+    }
+
+    .tree-trunk span {
+      font-family: 'Courier New', monospace;
+      font-size: 0.7rem;
+      color: #ccc;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+
+    .branch-node {
+      position: absolute;
+      width: 90px;
+      height: 90px;
+      z-index: 4;
+      transition: transform 0.3s ease;
+    }
+
+    .branch-top { top: 30px; left: calc(50% - 45px); }
+    .branch-right { bottom: 60px; right: 50px; }
+    .branch-left { bottom: 60px; left: 50px; }
+
+    .branch-link {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-decoration: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    .branch-emblem {
+      width: 75px;
+      height: 75px;
+      background-color: #050505;
+      border: 1px solid #555;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 0 15px rgba(0,0,0,0.9);
+      transition: all 0.3s ease;
+    }
+
+    .branch-emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(100%) contrast(1.4) brightness(0.8);
+      transition: filter 0.3s, transform 0.3s;
+    }
+
+    .branch-label {
+      font-family: 'Courier New', monospace;
+      font-size: 0.75rem;
+      color: #999;
+      margin-top: 8px;
+      letter-spacing: 1px;
+      white-space: nowrap;
+      text-shadow: 0 2px 4px #000;
+      transition: color 0.3s, text-shadow 0.3s;
+    }
+
+    .branch-link:hover .branch-emblem {
+      border-color: #fff;
+      box-shadow: 0 0 30px rgba(255,255,255,0.6);
+      transform: scale(1.15);
+    }
+
+    .branch-link:hover .branch-emblem img {
+      filter: grayscale(100%) contrast(1.6) brightness(1.2);
+      transform: scale(1.1);
+    }
+
+    .branch-link:hover .branch-label {
+      color: #fff;
+      text-shadow: 0 0 10px #fff;
+    }
+
+    .instruction-footer {
+      position: absolute;
+      bottom: 30px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.75rem;
+      color: #666;
+      letter-spacing: 2px;
+      z-index: 10;
+    }
+
+    /* Effetto glitch di transizione al clic sui rami */
+    body.glitching {
+      animation: screenGlitch 0.3s steps(2, start) infinite;
+    }
+
+    @keyframes screenGlitch {
+      0% { transform: translate(2px, -2px); filter: invert(0); }
+      50% { transform: translate(-2px, 2px); filter: invert(1); }
+      100% { transform: translate(0, 0); filter: invert(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- INTRODUZIONE BUCO NERO -->
+  <div id="blackhole-intro" onclick="startImmersion()">
+    <div class="singularity-container">
+      <div class="accretion-disk-3"></div>
+      <div class="accretion-disk-2"></div>
+      <div class="accretion-disk-1"></div>
+      <div class="singularity-core"></div>
+    </div>
+    <div class="intro-prompt">[ CLICCA PER STABILIZZARE E INIZIARE L'IMMERSIONE ]</div>
+  </div>
+
+  <div class="magic-tech-frame"></div>
+  <div class="scanlines"></div>
+
+  <!-- TASTO HOME -->
+  <a href="index.html" class="home-button" onclick="playCreepyClick(event, 'index.html')">&lt; [ HOME ]</a>
+
+  <!-- Intestazione -->
+  <div class="header-title">
+    <h1>✦ FIRMAMENT ✦</h1>
+    <p>Pianta Concettuale - Vista Zenithale</p>
+  </div>
+
+  <!-- STRUTTURA DELL'ALBERO -->
+  <div class="tree-canopy">
+    <svg class="tree-branches" viewBox="0 0 500 500">
+      <path class="branch-line" d="M250,250 L250,75" />
+      <path class="branch-line" d="M250,250 L380,330" />
+      <path class="branch-line" d="M250,250 L120,330" />
+    </svg>
+
+    <div class="tree-trunk">
+      <span>NUCLEO<br>ALBERO</span>
+    </div>
+
+    <!-- RAMO 1: CURIOSITÀ -->
+    <div class="branch-node branch-top">
+      <a href="costrutti.html#curiosita" class="branch-link" onclick="playCreepyClick(event, 'costrutti.html#curiosita')">
+        <div class="branch-emblem">
+          <img src="curiosità.png" alt="Curiosità">
+        </div>
+        <span class="branch-label">CURIOSITÀ</span>
+      </a>
+    </div>
+
+    <!-- RAMO 2: GUERRA -->
+    <div class="branch-node branch-right">
+      <a href="costrutti.html#guerra" class="branch-link" onclick="playCreepyClick(event, 'costrutti.html#guerra')">
+        <div class="branch-emblem">
+          <img src="guerra.png" alt="Guerra">
+        </div>
+        <span class="branch-label">GUERRA</span>
+      </a>
+    </div>
+
+    <!-- RAMO 3: MORTE -->
+    <div class="branch-node branch-left">
+      <a href="costrutti.html#morte" class="branch-link" onclick="playCreepyClick(event, 'costrutti.html#morte')">
+        <div class="branch-emblem">
+          <img src="image_dcb3b9.jpg" alt="Morte">
+        </div>
+        <span class="branch-label">MORTE</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="instruction-footer">
+    [ ESPLORA I RAMI DELL'ALBERO — CLICCA PER ACCEDERE AL NODO ]
+  </div>
+
+  <!-- SCRIPT AUDIO & SEQUENZA DI APERTURA -->
+  <script>
+    let audioCtx = null;
+
+    function initAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    // Sequenza di apertura: Espansione buco nero -> Scossione schermo -> Comparsa dei rami
+    function startImmersion() {
+      initAudioContext();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      // Audio: Rombo profondo in salita e scoppio/impatto finale
+      try {
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(25, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(450, audioCtx.currentTime + 0.8);
+        
+        gainNode.gain.setValueAtTime(0.02, audioCtx.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0.35, audioCtx.currentTime + 0.7);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.0);
+        
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        
+        osc.start();
+        osc.stop(audioCtx.currentTime + 1.0);
+
+        // Rumore bianco filtrato (esplosione d'impatto durante lo scossone)
+        setTimeout(() => {
+          const bufferSize = audioCtx.sampleRate * 0.5;
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * 0.6;
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(600, audioCtx.currentTime);
+          filter.frequency.linearRampToValueAtTime(80, audioCtx.currentTime + 0.4);
+
+          const noiseGain = audioCtx.createGain();
+          noiseGain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+
+          noise.connect(filter);
+          filter.connect(noiseGain);
+          noiseGain.connect(audioCtx.destination);
+
+          noise.start();
+        }, 600);
+      } catch (e) {
+        console.log("Audio non supportato.");
+      }
+
+      const intro = document.getElementById('blackhole-intro');
+      
+      // 1. Fa allargare il buco nero riempiendo tutto lo schermo
+      intro.classList.add('expanding');
+
+      // 2. Aggiunge lo scuotimento dello schermo a metà dell'espansione
+      setTimeout(() => {
+        document.body.classList.add('heavy-shaking');
+      }, 500);
+
+      // 3. Rimuove completamente l'intro dopo lo scossone per far apparire i rami
+      setTimeout(() => {
+        intro.style.display = 'none';
+        document.body.classList.remove('heavy-shaking');
+      }, 1000);
+    }
+
+    // Effetto Sonoro "Creepy-Tech" per i clic sui rami
+    function playCreepyClick(event, targetUrl) {
+      event.preventDefault();
+      initAudioContext();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      try {
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const clickGain = audioCtx.createGain();
+
+        osc1.type = 'square';
+        osc2.type = 'sawtooth';
+
+        osc1.frequency.setValueAtTime(850, audioCtx.currentTime);
+        osc1.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.25);
+
+        osc2.frequency.setValueAtTime(220, audioCtx.currentTime);
+        osc2.frequency.linearRampToValueAtTime(440, audioCtx.currentTime + 0.1);
+
+        clickGain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        clickGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+
+        osc1.connect(clickGain);
+        osc2.connect(clickGain);
+        clickGain.connect(audioCtx.destination);
+
+        osc1.start();
+        osc2.start();
+        osc1.stop(audioCtx.currentTime + 0.3);
+        osc2.stop(audioCtx.currentTime + 0.3);
+      } catch (e) {
+        console.log("Audio glitch non riproducibile.");
+      }
+
+      document.body.classList.add('glitching');
+
+      setTimeout(() => {
+        window.location.href = targetUrl;
+      }, 300);
+    }
+  </script>
+</body>
+</html>

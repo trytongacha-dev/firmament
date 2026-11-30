@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oneshottino Bar & Firebase Database ✨</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;700&family=Press+Start+2P&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+  
+  <!-- Firebase SDK (Compat JS) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #120b17;
+      --panel-bg: #1a0f24;
+      --toolbar-bg: #221430;
+      --border-color: #38204d;
+      --accent-pink: #ffb7c5;
+      --accent-purple: #e0b0ff;
+      --accent-green: #a8ffb2;
+      --text-main: #fce4ec;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="%23ff69b4" stroke-width="1.5"><path d="M12 0L13.5 10.5L24 12L13.5 13.5L12 24L10.5 13.5L0 12L10.5 10.5Z" fill="%23ffb7c5"/></svg>') 14 14, auto;
+    }
+
+    body, html {
+      width: 100vw;
+      height: 100vh;
+      background: var(--bg-dark);
+      background-image: radial-gradient(#2d173d 1.5px, transparent 1.5px);
+      background-size: 30px 30px;
+      font-family: 'Quicksand', sans-serif;
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    #intro-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: linear-gradient(135deg, #180a22, #2d103b, #120b17);
+      z-index: 10000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+      overflow: hidden;
+    }
+
+    .kawaii-floating-bg {
+      position: absolute;
+      font-size: 2rem;
+      animation: floatSymbol 4s infinite ease-in-out;
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    @keyframes floatSymbol {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-20px) rotate(15deg); }
+    }
+
+    .seal-container {
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      z-index: 2;
+    }
+
+    .seal-ring {
+      width: 160px;
+      height: 160px;
+      border: 4px dashed var(--accent-pink);
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0 auto 20px auto;
+      background: rgba(255, 183, 197, 0.08);
+      box-shadow: 0 0 35px rgba(255, 105, 180, 0.4);
+      animation: kawaiiBounce 2s infinite ease-in-out;
+      overflow: hidden;
+    }
+
+    .seal-ring img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+
+    @keyframes kawaiiBounce {
+      0%, 100% { transform: scale(1) rotate(0deg); box-shadow: 0 0 25px rgba(255, 105, 180, 0.4); }
+      25% { transform: scale(1.1) rotate(-5deg); box-shadow: 0 0 45px rgba(255, 183, 197, 0.8); }
+      75% { transform: scale(1.1) rotate(5deg); box-shadow: 0 0 45px rgba(224, 176, 255, 0.8); }
+    }
+
+    .seal-text {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.7rem;
+      color: var(--accent-pink);
+      text-shadow: 0 0 12px var(--accent-pink);
+      line-height: 2.2;
+    }
+
+    .kawaii-subtext {
+      margin-top: 10px;
+      font-size: 0.95rem;
+      color: var(--accent-purple);
+      font-style: italic;
+      animation: pulseText 1.5s infinite alternate;
+    }
+
+    @keyframes pulseText {
+      from { opacity: 0.6; }
+      to { opacity: 1; text-shadow: 0 0 10px var(--accent-purple); }
+    }
+
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      border: 3px solid var(--border-color);
+      opacity: 0;
+      transform: scale(0.9);
+      pointer-events: none;
+      transition: all 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.9);
+    }
+
+    .app-container.unlocked {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .app-container.super-glitter {
+      filter: brightness(1.25) saturate(1.5) hue-rotate(10deg);
+      box-shadow: 0 0 90px rgba(255, 105, 180, 0.9), inset 0 0 60px rgba(224, 176, 255, 0.7);
+      transition: filter 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .sparkle {
+      position: fixed;
+      width: 14px;
+      height: 14px;
+      background: white;
+      clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+      pointer-events: none;
+      animation: twinkle 1.2s infinite ease-in-out;
+      box-shadow: 0 0 12px #ff69b4, 0 0 20px #ffffff;
+      z-index: 999;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.1; transform: scale(0.4) rotate(0deg); }
+      50% { opacity: 1; transform: scale(1.6) rotate(180deg); }
+    }
+
+    .title-bar {
+      background: linear-gradient(90deg, #381a4d, #1c0c26);
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--border-color);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.6rem;
+      color: var(--accent-pink);
+    }
+
+    .window-controls span {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      background: var(--accent-purple);
+      border: 1px solid #fff;
+      margin-left: 6px;
+      text-align: center;
+      line-height: 12px;
+      font-size: 9px;
+      color: #000;
+      cursor: pointer;
+    }
+    .window-controls span:hover { background: var(--accent-pink); }
+
+    .menu-bar {
+      background: #251333;
+      padding: 6px 10px;
+      display: flex;
+      gap: 15px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.52rem;
+      border-bottom: 2px solid var(--border-color);
+      color: #d1b3e0;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .menu-tab {
+      cursor: pointer;
+      padding: 5px 10px;
+      border-radius: 4px;
+      transition: 0.2s;
+    }
+    .menu-tab:hover, .menu-tab.active {
+      background: #38204d;
+      color: var(--accent-pink);
+    }
+
+    .workspace {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .sidebar-left {
+      width: 55px;
+      background: var(--toolbar-bg);
+      border-right: 2px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 15px;
+      gap: 12px;
+    }
+
+    .tool-btn {
+      width: 36px;
+      height: 36px;
+      background: #2f1b42;
+      border: 1px solid #523170;
+      border-radius: 4px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .tool-btn:hover {
+      background: var(--accent-pink);
+      color: #000;
+      transform: scale(1.15);
+    }
+
+    .view-section {
+      flex: 1;
+      background: var(--panel-bg);
+      position: relative;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px 20px;
+      overflow-y: auto;
+      gap: 25px;
+    }
+    .view-section.active {
+      display: flex;
+    }
+
+    .grunge-top {
+      position: absolute;
+      top: 20px;
+      right: 40px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 2.8rem;
+      color: var(--accent-purple);
+      text-shadow: 3px 3px var(--accent-pink), 0 0 20px rgba(255, 105, 180, 0.4);
+      transform: rotate(5deg);
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.5;
+    }
+
+    .grunge-bottom {
+      position: absolute;
+      bottom: 20px;
+      left: 40px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 2.2rem;
+      color: var(--accent-pink);
+      text-shadow: 3px 3px #381a4d, 0 0 20px rgba(224, 176, 255, 0.4);
+      transform: rotate(-4deg);
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.5;
+    }
+
+    .shottino-ticket {
+      background: #1a0f24;
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+    .shottino-ticket:hover {
+      border-color: var(--accent-purple);
+    }
+    .ticket-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.55rem;
+      color: var(--accent-pink);
+      cursor: pointer;
+    }
+
+    .ticket-admin-actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      border-top: 1px dashed var(--border-color);
+      padding-top: 8px;
+    }
+    
+    .scontrino-paper {
+      background: #fdfbf7;
+      color: #222;
+      font-family: 'Courier Prime', Courier, monospace;
+      padding: 20px;
+      margin-top: 15px;
+      border-top: 3px double #444;
+      border-bottom: 3px double #444;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      box-shadow: inset 0 0 15px rgba(0,0,0,0.05), 0 8px 25px rgba(0,0,0,0.6);
+      cursor: default;
+      transform-origin: top center;
+    }
+    
+    .scontrino-paper.open {
+      display: flex;
+      animation: scontrinoThermalPrint 0.6s cubic-bezier(0.1, 1.1, 0.3, 1) forwards;
+    }
+
+    @keyframes scontrinoThermalPrint {
+      0% {
+        opacity: 0;
+        transform: translateY(-50px) scaleY(0.05);
+        filter: blur(8px);
+      }
+      60% {
+        opacity: 1;
+        transform: translateY(5px) scaleY(1.02);
+        filter: blur(0);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scaleY(1);
+        filter: blur(0);
+      }
+    }
+
+    .scontrino-header-text {
+      text-align: center;
+      font-size: 1.1rem;
+      border-bottom: 1px dashed #555;
+      padding-bottom: 10px;
+    }
+    .scontrino-img {
+      width: 100%;
+      max-height: 250px;
+      object-fit: cover;
+      border: 2px solid #222;
+      border-radius: 2px;
+      filter: contrast(1.1);
+    }
+    .scontrino-desc {
+      font-size: 0.85rem;
+      text-align: justify;
+      line-height: 1.4;
+      background: rgba(0,0,0,0.04);
+      padding: 10px;
+      border-radius: 4px;
+      font-weight: normal;
+    }
+    .scontrino-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dotted #ccc;
+      padding-bottom: 4px;
+    }
+    .scontrino-footer {
+      text-align: center;
+      font-size: 0.75rem;
+      margin-top: 10px;
+      border-top: 1px dashed #555;
+      padding-top: 10px;
+    }
+    .scontrino-barcode {
+      font-family: monospace;
+      font-size: 1.2rem;
+      letter-spacing: 2px;
+      margin-top: 5px;
+      transform: scaleY(1.5);
+      display: inline-block;
+    }
+
+    .receipts-container {
+      width: 100%;
+      max-width: 850px;
+      z-index: 5;
+      background: rgba(26, 15, 36, 0.95);
+      border: 3px solid var(--accent-purple);
+      border-radius: 16px;
+      padding: 25px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+
+    .receipt-header {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.7rem;
+      color: var(--accent-pink);
+      margin-bottom: 15px;
+      border-bottom: 2px solid var(--border-color);
+      padding-bottom: 10px;
+      line-height: 1.8;
+    }
+
+    .legend-box {
+      background: #120b17;
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 20px;
+      font-size: 0.85rem;
+      line-height: 1.7;
+    }
+    .legend-box b { color: var(--accent-pink); font-family: 'Press Start 2P', monospace; font-size: 0.5rem; display: block; margin-bottom: 8px; line-height: 1.6; }
+
+    .client-row {
+      display: flex;
+      align-items: center;
+      background: #1a0f24;
+      border-left: 3px solid var(--accent-purple);
+      padding: 8px 12px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+      gap: 10px;
+      overflow-x: auto;
+    }
+    .client-name {
+      font-weight: bold;
+      color: #8ab4f8;
+      font-size: 0.88rem;
+      background: rgba(88, 101, 242, 0.2);
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    
+    .client-symbols {
+      font-family: 'Courier Prime', monospace;
+      color: var(--accent-pink);
+      letter-spacing: 1px;
+      white-space: nowrap;
+      font-size: 1rem;
+    }
+
+    .sidebar-right {
+      width: 210px;
+      background: var(--toolbar-bg);
+      border-left: 2px solid var(--border-color);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 0.75rem;
+    }
+
+    .panel-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.5rem;
+      color: var(--accent-pink);
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 5px;
+      line-height: 1.6;
+    }
+
+    .layer-item {
+      background: #2f1b42;
+      padding: 8px;
+      border-radius: 5px;
+      border: 1px solid #523170;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .layer-item:hover {
+      background: #38204d;
+      border-color: var(--accent-pink);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(0,0,0,0.85);
+      z-index: 5000;
+      display: none;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      background: linear-gradient(135deg, #1d0e29, #120b17);
+      border: 4px double var(--accent-pink);
+      border-radius: 12px;
+      padding: 25px;
+      width: 90%;
+      max-width: 540px;
+      box-shadow: 0 0 40px rgba(255,105,180,0.5), inset 0 0 20px rgba(56,32,77,0.8);
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .modal-content h3 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.65rem;
+      color: var(--accent-pink);
+      margin-bottom: 15px;
+      line-height: 1.8;
+      text-align: center;
+      border-bottom: 2px dashed var(--border-color);
+      padding-bottom: 10px;
+    }
+    .form-group {
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.8rem;
+    }
+    .form-group label {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.45rem;
+      color: var(--accent-purple);
+    }
+    .form-group input, .form-group textarea, .form-group select {
+      background: #120b17;
+      border: 2px solid var(--border-color);
+      color: var(--text-main);
+      padding: 10px;
+      border-radius: 6px;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.95rem;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      border-color: var(--accent-pink);
+      outline: none;
+      box-shadow: 0 0 8px rgba(255,183,197,0.4);
+    }
+    
+    .cash-register-machine {
+      background: #231b2e;
+      border: 4px solid #4a3360;
+      border-radius: 8px;
+      padding: 15px;
+      box-shadow: inset 0 0 15px rgba(0,0,0,0.6);
+    }
+    .cash-register-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-top: 5px;
+    }
+    .register-key {
+      background: linear-gradient(180deg, #38254c 0%, #221430 100%);
+      border: 2px solid #5a3d7d;
+      border-radius: 6px;
+      padding: 12px 0;
+      text-align: center;
+      font-size: 1.3rem;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #150b1f;
+      transition: all 0.08s ease;
+      user-select: none;
+    }
+    .register-key:hover {
+      background: linear-gradient(180deg, #ffb7c5 0%, #e0b0ff 100%);
+      color: #000;
+    }
+    .register-key:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #150b1f;
+    }
+
+    .modal-buttons {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .btn-action {
+      background: var(--accent-purple);
+      color: #120b17;
+      border: none;
+      padding: 10px 14px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.45rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.2s;
+    }
+    .btn-action:hover { background: var(--accent-pink); transform: scale(1.03); }
+
+    .status-bar {
+      background: #1c0c26;
+      border-top: 2px solid var(--border-color);
+      padding: 4px 12px;
+      display: flex;
+      justify-content: space-between;
+      color: #b192c4;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.48rem;
+      line-height: 1.6;
+    }
+
+    .cashier-slot-machine {
+      background: #181022;
+      border: 3px solid #4a3360;
+      border-radius: 10px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+      max-width: 380px;
+      margin: 0 auto;
+    }
+
+    .cutter-bar {
+      width: 100%;
+      height: 18px;
+      background: linear-gradient(90deg, #2b1d3a, #523b6b, #2b1d3a);
+      border: 2px solid #715291;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 8px;
+      position: relative;
+      margin-bottom: 6px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+    }
+    .cutter-blade {
+      width: 24px;
+      height: 8px;
+      background: #ffb7c5;
+      border: 1px solid #111;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .cutter-blade:hover {
+      transform: scaleX(1.1);
+      background: #fff;
+    }
+
+    @keyframes tearOffCassa {
+      0% { 
+        transform: translateY(0) rotate(0deg) scale(1); 
+        opacity: 1; 
+      }
+      25% { 
+        transform: translateY(10px) rotate(-2deg) scale(0.99); 
+        opacity: 0.95; 
+      }
+      60% { 
+        transform: translateY(140px) rotate(12deg) scale(0.9); 
+        opacity: 0.6; 
+      }
+      100% { 
+        transform: translateY(340px) rotate(30deg) scale(0.75); 
+        opacity: 0; 
+        filter: blur(14px); 
+      }
+    }
+    .tearing-cassa {
+      animation: tearOffCassa 0.45s cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards !important;
+    }
+
+    @media(max-width: 900px) {
+      .sidebar-right { display: none; }
+      .grunge-top, .grunge-bottom { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="intro-overlay">
+    <div class="kawaii-floating-bg" style="top: 15%; left: 10%;">✨</div>
+    <div class="kawaii-floating-bg" style="top: 25%; right: 12%; animation-delay: 1s;">🌸</div>
+    <div class="kawaii-floating-bg" style="bottom: 20%; left: 15%; animation-delay: 2s;">💖</div>
+    <div class="kawaii-floating-bg" style="bottom: 15%; right: 18%; animation-delay: 1.5s;">🍸</div>
+
+    <div class="seal-container" onclick="unlockApp()">
+      <div class="seal-ring">
+        <img src="https://cdn.discordapp.com/attachments/1462413162908225763/1480101674512285726/logoshottino.jpg?ex=6a91de5a&is=6a908cda&hm=09bf611e871a2ecaad96c204b68af9d7c65367653f941d8dca9c7c24f8c03b09" alt="Logo Shottino">
+      </div>
+      <div class="seal-text">
+        [ * ✨ ONESHOTTINO BAR ✨ * ]<br><br>
+        &gt; Clicca qui per entrare nel locale~<br>
+        e ordinare shottini super kawaii desu! 🐾
+      </div>
+      <div class="kawaii-subtext">⸜(｡˃ ᵕ ˂ )⸝♡ Tocca per sbloccare la magia!</div>
+    </div>
+  </div>
+
+  <div class="app-container" id="appContainer">
+    
+    <div class="title-bar">
+      <span>🍸 Oneshottino Bar & Firebase Cloud ✨</span>
+      <div class="window-controls">
+        <span onclick="playSfx('click')">_</span>
+        <span onclick="playSfx('click')">□</span>
+        <span onclick="playSfx('click'); location.reload()">X</span>
+      </div>
+    </div>
+
+    <div class="menu-bar">
+      <div class="menu-tab active" onclick="switchTab('quests', this)">🍻 I Nostri Shottini</div>
+      <div class="menu-tab" onclick="switchTab('scontrini', this)">🧾 Scontrini & Clienti</div>
+      <div class="menu-tab" onclick="protectedOpenModal('modalOneshot')">🍹 Crea Shottino</div>
+      <div class="menu-tab" onclick="protectedOpenModal('modalClient')">🖨️ Cassa Punti</div>
+    </div>
+
+    <div class="workspace">
+      
+      <div class="sidebar-left">
+        <div class="tool-btn" onclick="playSfx('click'); triggerGlitterBurst()" title="Brindisi / Glitter Super Mega">✨</div>
+        <div class="tool-btn" onclick="protectedOpenModal('modalOneshot')" title="Crea Shottino">🍹</div>
+        <div class="tool-btn" onclick="protectedOpenModal('modalClient')" title="Cassa Punti">🖨️</div>
+      </div>
+
+      <div class="view-section active" id="view-quests">
+        <div class="grunge-top">SHOTTINO</div>
+        <div class="grunge-bottom">BAR</div>
+
+        <div style="text-align: center; margin-bottom: -10px; z-index: 5; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+          <button class="btn-action" style="padding: 10px 18px; font-size: 0.52rem;" onclick="protectedOpenModal('modalOneshot')">
+            🍹 Crea Nuovo Shottino
+          </button>
+          <button class="btn-action" style="padding: 10px 18px; font-size: 0.52rem; background: var(--accent-pink); color:#120b17;" onclick="protectedOpenModal('modalClient')">
+            🖨️ Vai in Cassa Punti
+          </button>
+        </div>
+
+        <div id="quests-container" style="width: 100%; max-width: 600px; display: flex; flex-direction: column; gap: 15px; z-index: 5;">
+        </div>
+      </div>
+
+      <div class="view-section" id="view-scontrini">
+        <div class="grunge-top">SCONTRINI</div>
+        <div class="grunge-bottom">CLIENTI</div>
+
+        <div class="receipts-container">
+          <div class="receipt-header"># Guida Rapida & Legenda Bancone</div>
+          
+          <div class="legend-box">
+            <b>A Cosa Serve Lo Scontrino? ↴</b>
+            ✧ Ogni volta che verrà avviata una One-Shot verrà riportata qui, come detto prima come se fosse un database dove ci sono segnate tutte le ordinazioni e il nome di chi ha ordinato certi alcolici. A fianco al nome dei partecipanti verranno aggiunti dei simboli con diversi significati, un po' come se fossero dei punti esperienza guadagnati ruolando, nel caso questi punti venissero accumulati servono per ottenere qualcosa di speciale. I simboli vengono attribuiti dal Master della One-Shot di turno!<br><br>
+            <b>Leggenda Simboli! ↴</b><br>
+            🜲 = Ha fatto da Master per la One-Shot<br>
+            ❤️ = Ha partecipato come player MOLTO attivamente alla One-Shot 100%<br>
+            ♦ = Ha partecipato con frequenza alla One-Shot 75%<br>
+            ♣ = Ha partecipato con alti e bassi alla One-Shot 50%<br>
+            ♠ = Ha partecipato poco alla One-Shot 25%<br>
+            ★ = Ha ruolato il PG preferito dal Master<br>
+            ☾ = Ha ruolato il PG che ha fatto più caos o disastri nella One-Shot<br>
+            ♡ = Ha ruolato il PG che ha preferito una sottotrama romantica e/o ha creato angst di ship<br>
+            ♪ = Ha ruolato il PG più meme della One-Shot<br>
+            ✜ = Ha ruolato il PG 'buon samaritano' della role, comportandosi più eticamente bene di tutti (Aggiunto il 15/03/26)<br>
+            𐙚 = ??? unico simbolo che non può dare il Master, ma solo me o Clover
+          </div>
+
+          <div class="receipt-header"> ✨ Listino Dei Clienti Amanti Degli Shottini ↴</div>
+          <div id="clients-list-container" style="display: flex; flex-direction: column; gap: 8px;">
+          </div>
+          <div style="text-align: center; font-style: italic; margin-top: 15px; color: var(--accent-pink); font-size: 0.85rem;">*sincronizzato con Firebase Cloud & Ordinato alfabeticamente*</div>
+        </div>
+      </div>
+
+      <div class="sidebar-right">
+        <div class="panel-title">BANCONE / MODIFICHE</div>
+        <div class="layer-item"><span>👁️ Database</span> <span style="color:var(--accent-green);">FIREBASE</span></div>
+        <div class="layer-item"><span>👁️ Scontrini</span> <span style="color:var(--accent-green);">CLOUD</span></div>
+        <div class="layer-item" onclick="openModal('modalChangelog')"><span>📜 Changelog</span> <span>LOG</span></div>
+        <div class="layer-item" onclick="toggleAdminAuth()"><span>🔑 Modalità Admin</span> <span id="adminStatusIndicator" style="color:var(--accent-pink);">🔒 OFF</span></div>
+        <div class="layer-item" onclick="triggerGlitterBurst()"><span>✨ FX_Brindisi</span> <span>RUN</span></div>
+      </div>
+
+    </div>
+
+    <div class="status-bar">
+      <span id="statusBarText">Stato: Bancone Aperto &bull; Connesso a Firebase Cloud</span>
+      <span>Storage: <span id="cloudStatusBadge" style="color:var(--accent-green);">ONLINE (FIREBASE)</span></span>
+    </div>
+
+  </div>
+
+  <!-- MODALE TAGLIO SCONTRINO DALLA CASSA -->
+  <div class="modal-overlay" id="modalTearReceipt" style="z-index: 6000;">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 20px;">
+      
+      <div class="cashier-slot-machine">
+        <div style="font-family: 'Press Start 2P', monospace; font-size: 0.5rem; color: var(--accent-pink); margin-bottom: 8px; text-align: center;">🖨️ REGISTRATORE CASSA TERMICA</div>
+        
+        <div class="cutter-bar">
+          <span style="font-size: 10px; color: #ccc;">✂️ LAMA</span>
+          <div class="cutter-blade" onclick="tearAndCloseReceipt()" title="Clicca per tagliare lo scontrino!"></div>
+          <span style="font-size: 10px; color: #ccc;">TAGLIO</span>
+        </div>
+
+        <div class="scontrino-paper open" id="animatedReceiptPaper" style="width: 290px; margin: 0;">
+          <div class="scontrino-header-text">
+            <b>✨ ONESHOTTINO BAR ✨</b><br>
+            <span style="font-size:0.7rem;">Scontrino Punti Emesso 🖨️</span>
+          </div>
+          <div id="tearReceiptContent" style="font-family: 'Courier Prime', monospace; font-size: 0.85rem; line-height: 1.5; margin: 8px 0;"></div>
+          <div class="scontrino-footer">
+            Grazie per aver ordinato! 🐾<br>
+            <span class="scontrino-barcode">||| | |||| || | |||||</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-action" style="background: var(--accent-pink); color: #120b17; font-size: 0.55rem; padding: 12px 24px;" onclick="tearAndCloseReceipt()">✂️ Taglia e Strappa Scontrino!</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modalChangelog">
+    <div class="modal-content">
+      <h3>📜 Changelog del Bancone & Bar</h3>
+      <div class="legend-box" style="font-size: 0.82rem; line-height: 1.7;">
+        <b>v6.1 (Admin Diretto sullo Scontrino) 🚀</b>
+        > Aggiunti i pulsanti di rimozione partecipanti e punteggi direttamente all'interno dello scontrino dello shottino quando la modalità Admin è attiva.
+      </div>
+      <div class="modal-buttons">
+        <button class="btn-action" onclick="closeModal('modalChangelog')">Chiudi 🐾</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STRUTTURA CREAZIONE SHOTTINO OTTIMIZZATA -->
+  <div class="modal-overlay" id="modalOneshot">
+    <div class="modal-content">
+      <h3>🍹 Crea Nuovo Shottino</h3>
+      <div class="form-group">
+        <label>Titolo / Cocktail:</label>
+        <input type="text" id="newTitle" placeholder="es. 35% Angelo Azzurro | Obscure ༄">
+      </div>
+      <div class="form-group">
+        <label>URL Immagine Banner:</label>
+        <input type="text" id="newImage" placeholder="Link immagine banner...">
+      </div>
+      <div class="form-group">
+        <label>Descrizione & Trama:</label>
+        <textarea id="newDesc" rows="3" placeholder="Trama..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Master (Clicca un cliente per eleggerlo 👑):</label>
+        <div id="oneshotMasterChips" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:5px;"></div>
+        <input type="text" id="newMaster" readonly placeholder="Seleziona dai chip sopra...">
+      </div>
+      <div class="form-group">
+        <label>Partecipanti (Clicca i clienti per aggiungerli):</label>
+        <div id="oneshotClientChips" style="display:flex; flex-wrap:wrap; gap:5px; max-height:85px; overflow-y:auto; background:#120b17; padding:8px; border-radius:6px; border:2px solid var(--border-color); margin-bottom: 6px;"></div>
+        <textarea id="newParticipants" rows="2" placeholder="Nomi partecipanti (es. Evil, Clover, Raven)"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Date:</label>
+        <input type="text" id="newDates" placeholder="-18/01/26 ~ 24/01/26-">
+      </div>
+      <div class="modal-buttons">
+        <button class="btn-action" style="background:#442a5c; color:#fff;" onclick="closeModal('modalOneshot')">Annulla</button>
+        <button class="btn-action" onclick="saveNewOneshot()">Salva Shottino ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE GESTIONE / RIMOZIONE PARTECIPANTI E SINGOLE EMOJI DA SHOTTINO -->
+  <div class="modal-overlay" id="modalManageParticipants">
+    <div class="modal-content">
+      <h3>⚙️ Gestisci Partecipanti & Punti Shottino</h3>
+      <div id="manageQuestTitleDisplay" style="font-family:'Press Start 2P'; font-size:0.5rem; color:var(--accent-pink); text-align:center; margin-bottom:15px;"></div>
+      <div class="form-group">
+        <label>Gestione Partecipanti (Clicca sull'emoji per rimuoverla o rimuovi l'utente):</label>
+        <div id="manageParticipantsListContainer" style="display:flex; flex-direction:column; gap:10px; max-height:260px; overflow-y:auto; background:#120b17; padding:10px; border-radius:6px; border:2px solid var(--border-color);"></div>
+      </div>
+      <div class="modal-buttons">
+        <button class="btn-action" style="background:var(--accent-pink); color:#120b17;" onclick="closeModal('modalManageParticipants')">Chiudi 🐾</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modalClient">
+    <div class="modal-content">
+      <h3>🖨️ Cassa Punti per Shottino</h3>
+      
+      <div class="form-group">
+        <label>Seleziona Shottino di Riferimento:</label>
+        <select id="cashierQuestSelect" style="background:#120b17; border:2px solid var(--border-color); color:var(--text-main); padding:10px; border-radius:6px;">
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Cliente (Digita o seleziona dal listino):</label>
+        <input type="text" id="clientNameInput" list="clientsDatalist" placeholder="Digita nome cliente..." oninput="selectedClientForPoints = this.value">
+        <datalist id="clientsDatalist"></datalist>
+      </div>
+
+      <div class="form-group">
+        <label>Tastierino Meccanico Simboli:</label>
+        <div class="cash-register-machine">
+          <div class="cash-register-grid" id="emojiPickerGrid"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Simboli Scontrino in Coda:</label>
+        <div id="selectedSymbolsDisplay" style="background: #120b17; border: 2px inset var(--border-color); padding: 10px; border-radius: 6px; font-size: 1.4rem; letter-spacing: 3px; min-height: 45px; color: var(--accent-pink); text-align: center; display: flex; align-items: center; justify-content: center; font-family: 'Courier Prime', monospace;"></div>
+        <button type="button" class="btn-action" style="margin-top: 6px; background: #38204d; font-size: 0.45rem;" onclick="clearSymbolSelection()">Svuota Scontrino 🗑️</button>
+      </div>
+
+      <div class="modal-buttons">
+        <button class="btn-action" style="background:#442a5c; color:#fff;" onclick="closeModal('modalClient')">Annulla</button>
+        <button class="btn-action" style="background:#8b0000; color:#fff;" onclick="saveClientPoints('remove')">Rimuovi Punti</button>
+        <button class="btn-action" style="background:#2a5a3a; color:#fff;" onclick="saveClientPoints('add')">Emetti Scontrino 🖨️</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDZrtSHsESK3u6fvKQ8kU5d67Qy4X10occ",
+      authDomain: "oneshottino-45df4.firebaseapp.com",
+      databaseURL: "https://oneshottino-45df4-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "oneshottino-45df4",
+      storageBucket: "oneshottino-45df4.firebasestorage.app",
+      messagingSenderId: "618354706441",
+      appId: "1:618354706441:web:099a838076f820028e10d8"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.firestore();
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let isAdmin = sessionStorage.getItem('oneshot_admin_auth') === 'true';
+    let selectedClientForPoints = "";
+    let activeManageQuestIndex = null;
+
+    const defaultQuests = [
+      {
+        title: "35% Angelo Azzurro | Obscure ༄",
+        banner: "https://media.discordapp.net/attachments/1462412728688971857/1487015975751520326/IMG_2582.png?ex=6a91508c&is=6a8fff0c&hm=786d2bad39e5138049041d4443442f028c00266c68372472b0e119748beb8acd&=&format=webp&quality=lossless&width=990&height=1024",
+        desc: "GdR survival horror ispirato al genere found-footage inventato da I.. Qui non siete eroi, siete persone comuni che cercano di sopravvivere agli anni '90 senza smartphone.",
+        master: "Cloudy 👑",
+        participants: { "Evil": "♦ ♦ ♦ ★ ♡ ♡ ♪", "Clover": "❤️ ❤️ ❤️ ☾", "Raven": "♦ ★ ♪" },
+        dates: "-18/01/26 ~ 24/01/26-"
+      },
+      {
+        title: "40% Grappa Ai Mirtilli | Missing ༄",
+        banner: "https://media.discordapp.net/attachments/1478768787552604325/1479950064150511832/IMG_3327.jpg?ex=6a915127&is=6a8fffa7&hm=5f8d046c372cd76149cc3870dbf26b76c42436346a98e144c62340a8a0087601&=&format=webp",
+        desc: "Una role horror-comica basata sui classici film slasher anni 80, Until Dawn, DbD e 99 notti nella foresta (Roblox). Siete il classico gruppetto di adolescenti arrapati che si trovano a fare scelte sbagliate in una foresta con un mostro.",
+        master: "Ced 👑 ♡",
+        participants: { "Clover": "❤️ ☾", "Evil": "♦ ★", "Logan": "♦", "Vik": "♦", "Raven": "❤️ ✙", "Cloudy": "♣", "Vi": "❤️ ♪", "Ishi": "♣" },
+        dates: "-11/03/26 ~ 15/03/26-"
+      },
+      {
+        title: "17% Bols Crème De Cassis | Dead Island ༄",
+        banner: "https://cdn.discordapp.com/attachments/1514246514740822137/1514253372344238333/IMG_3753.jpg?ex=6a9186d9&is=6a903559&hm=71024fd19d384e6433b9052a58c0d444fc2fbff2cac2d0d9c8b725b61d2d2304",
+        desc: "Chi per un motivo e chi per un altro, vi trovate con altri sopravvissuti, nella città dell'isola di Las Borra durante un apocalisse zombie. Crea armi, conosci personaggi rotti in culo, uccidi zombie e cerca di scappare dall'isola!",
+        master: "Ced 👑",
+        participants: { "Evil": "♦ ♡", "Clover": "❤️ ♪", "Cloudy": "♣ ☾", "Raven": "❤️ ✙", "Ishi": "♠", "Logan": "♦", "Vi": "♠", "Lekrias": "♦ ★" },
+        dates: "-16/06/26 ~ 21/06/26-"
+      }
+    ];
+
+    const defaultClients = [
+      { name: "Evil", symbols: "♦ ♦ ♦ ★ ♡ ♡ ♪ ♦ ★ ♦ ♡" },
+      { name: "Clover", symbols: "❤️ ❤️ ❤️ ☾ ❤️ ☾" },
+      { name: "Cloudy", symbols: "👑 ♣ ♣ ☾ ♣" },
+      { name: "Raven", symbols: "❤️ ❤️ ♦ ★ ♪ ✢ ❤️ ✙ ❤️ ✙" },
+      { name: "Ishi", symbols: "♣ ♠ ♣ ♠" },
+      { name: "Ced", symbols: "👑 👑 ♡ 👑" },
+      { name: "Logan", symbols: "♦ ♦" },
+      { name: "Vik", symbols: "♦" },
+      { name: "Vi", symbols: "❤️ ♠ ♪ ❤️ ♪" },
+      { name: "Lekrias", symbols: "♦ ★" }
+    ];
+
+    let globalQuests = [...defaultQuests];
+    let globalClients = [...defaultClients];
+
+    let currentSymbolsSelection = "";
+    const availableEmojis = ["👑", "❤️", "♦", "♣", "♠", "★", "☾", "♡", "♪", "✜", "𐙚", "✙"];
+
+    function playSfx(type) {
+      try {
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'click') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(450, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.05);
+          gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.05);
+        } else if (type === 'key') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(750, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.03);
+          gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.03);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.03);
+        } else if (type === 'print') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(950, audioCtx.currentTime + 0.03);
+          osc.frequency.setValueAtTime(320, audioCtx.currentTime + 0.08);
+          osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.18);
+          
+          gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.18);
+        }
+      } catch (e) {}
+    }
+
+    function unlockApp() {
+      playSfx('print');
+      const intro = document.getElementById('intro-overlay');
+      const app = document.getElementById('appContainer');
+      intro.style.opacity = '0';
+      intro.style.transform = 'scale(1.1)';
+      setTimeout(() => {
+        intro.style.display = 'none';
+        app.classList.add('unlocked');
+        loadDataFromCloud();
+        initEmojiPicker();
+      }, 800);
+    }
+
+    function switchTab(tabId, el) {
+      playSfx('click');
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      document.querySelectorAll('.menu-tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('view-' + tabId).classList.add('active');
+      if(el) el.classList.add('active');
+    }
+
+    function openModal(id) {
+      playSfx('click');
+      document.getElementById(id).style.display = 'flex';
+      if(id === 'modalClient') {
+        populateClientSelect();
+        populateQuestSelect();
+      }
+      if(id === 'modalOneshot') {
+        populateOneshotChips();
+      }
+    }
+
+    function closeModal(id) {
+      playSfx('click');
+      document.getElementById(id).style.display = 'none';
+    }
+
+    function protectedOpenModal(id) {
+      if (!isAdmin) {
+        const passwordInput = prompt("🔑 Inserisci la password segreta per accedere come Admin:");
+        if (passwordInput === "FROCIAZZO6") {
+          isAdmin = true;
+          sessionStorage.setItem('oneshot_admin_auth', 'true');
+          updateAdminUI();
+          alert("✨ Accesso Admin riuscito!");
+        } else {
+          alert("❌ Password errata! Accesso negato.");
+          return;
+        }
+      }
+      openModal(id);
+    }
+
+    function toggleAdminAuth() {
+      playSfx('click');
+      if (isAdmin) {
+        if (confirm("Vuoi effettuare il logout dalla modalità Admin?")) {
+          isAdmin = false;
+          sessionStorage.removeItem('oneshot_admin_auth');
+          updateAdminUI();
+          alert("Sei tornato in modalità normale.");
+          renderQuests(globalQuests);
+        }
+        return;
+      }
+      const passwordInput = prompt("🔑 Inserisci la password segreta per la modalità Admin:");
+      if (passwordInput === "FROCIAZZO6") {
+        isAdmin = true;
+        sessionStorage.setItem('oneshot_admin_auth', 'true');
+        updateAdminUI();
+        alert("✨ Modalità Admin attivata!");
+        renderQuests(globalQuests);
+      } else {
+        alert("❌ Password errata!");
+      }
+    }
+
+    function updateAdminUI() {
+      const indicator = document.getElementById('adminStatusIndicator');
+      const statusText = document.getElementById('statusBarText');
+      if (isAdmin) {
+        if(indicator) indicator.innerHTML = "🔓 ON";
+        if(statusText) statusText.innerHTML = "Stato: Bancone Aperto &bull; <b>Admin Attivo (Modifiche Cloud Abilitate)</b>";
+      } else {
+        if(indicator) indicator.innerHTML = "🔒 OFF";
+        if(statusText) statusText.innerHTML = "Stato: Bancone Aperto &bull; Connesso a Firebase Cloud";
+      }
+    }
+
+    function triggerGlitterBurst() {
+      const app = document.getElementById('appContainer');
+      app.classList.add('super-glitter');
+      for (let i = 0; i < 35; i++) {
+        createSparkle();
+      }
+      setTimeout(() => {
+        app.classList.remove('super-glitter');
+      }, 1200);
+    }
+
+    function createSparkle() {
+      const sp = document.createElement('div');
+      sp.className = 'sparkle';
+      sp.style.left = Math.random() * window.innerWidth + 'px';
+      sp.style.top = Math.random() * window.innerHeight + 'px';
+      document.body.appendChild(sp);
+      setTimeout(() => sp.remove(), 1200);
+    }
+
+    function loadDataFromCloud() {
+      db.collection("bar_data").doc("main").get().then(doc => {
+        if (doc.exists) {
+          const data = doc.data();
+          globalQuests = data.quests || defaultQuests;
+          globalClients = data.clients || defaultClients;
+        } else {
+          saveDatatoCloud(globalQuests, globalClients);
+        }
+        renderQuests(globalQuests);
+        renderClients(globalClients);
+      }).catch(err => {
+        console.log("Offline mode / Fallback defaults:", err);
+        renderQuests(globalQuests);
+        renderClients(globalClients);
+      });
+    }
+
+    function saveDatatoCloud(quests, clients) {
+      db.collection("bar_data").doc("main").set({
+        quests: quests,
+        clients: clients
+      }).then(() => {
+        console.log("Cloud sync successful!");
+      }).catch(err => {
+        console.log("Errore salvataggio Cloud:", err.message);
+      });
+    }
+
+    function renderQuests(quests) {
+      const container = document.getElementById('quests-container');
+      container.innerHTML = "";
+      quests.forEach((q, idx) => {
+        let partsFormatted = "";
+        if (q.participants) {
+          if (typeof q.participants === 'object' && !Array.isArray(q.participants)) {
+            let list = [];
+            for (let name in q.participants) {
+              let syms = q.participants[name];
+              if (isAdmin) {
+                let symsArray = syms ? syms.split(" ").filter(Boolean) : [];
+                let symsHtml = symsArray.map((s, sIdx) => `<span onclick="removeSingleEmojiFromScontrino(${idx}, '${name}', ${sIdx})" style="background:#ddd; padding:1px 4px; border-radius:3px; cursor:pointer; margin-right:2px;" title="Clicca per rimuovere questo simbolo">${s}✕</span>`).join(" ");
+                list.push(`<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dotted #ccc; padding:3px 0;"><span><b>@${name}</b>: ${symsHtml || '(nessun punto)'}</span> <button onclick="removeParticipantFromQuest(${idx}, '${name}')" style="background:#8b0000; color:#fff; border:none; padding:2px 6px; font-size:0.55rem; cursor:pointer; border-radius:3px;">Rimuovi Utente ❌</button></div>`);
+              } else {
+                list.push(`${name} ${syms}`);
+              }
+            }
+            if (isAdmin) {
+              partsFormatted = `<div style="display:flex; flex-direction:column; gap:4px;">` + list.join("") + `</div>`;
+            } else {
+              partsFormatted = list.join(" ; ");
+            }
+          } else {
+            partsFormatted = q.participants;
+          }
+        }
+
+        const ticket = document.createElement('div');
+        ticket.className = "shottino-ticket";
+        
+        let adminActionHtml = "";
+        if (isAdmin) {
+          adminActionHtml = `
+            <div class="ticket-admin-actions">
+              <button class="btn-action" style="background:#523170; font-size:0.4rem; padding:6px 10px;" onclick="openManageParticipantsModal(${idx})">⚙️ Gestisci Partecipanti / Emoji</button>
+            </div>
+          `;
+        }
+
+        ticket.innerHTML = `
+          <div class="ticket-header" onclick="toggleScontrinoPaper(this)">
+            <span>🍹 [ORDINE #${idx+1}] ${q.title}</span>
+            <span>[Tocca per Scontrino 🖨️]</span>
+          </div>
+          ${adminActionHtml}
+          <div class="scontrino-paper">
+            <div class="scontrino-header-text">
+              <b>✨ ONESHOTTINO BAR ✨</b><br>
+              <span style="font-size:0.75rem;">Ricevuta Ufficiale Sessione GdR</span>
+            </div>
+            <div><b>TITOLO:</b> ${q.title}</div>
+            ${q.banner ? `<img src="${q.banner}" class="scontrino-img" alt="Banner Sessione">` : ''}
+            <div class="scontrino-desc"><b>TRAMA:</b> ${q.desc}</div>
+            <div class="scontrino-row"><span>MASTER:</span> <span>${q.master}</span></div>
+            <div style="margin: 6px 0; font-size: 0.85rem;">
+              <b>PARTECIPANTI & SIMBOLI ASSEGNATI:</b><br>
+              <div style="background: rgba(0,0,0,0.05); padding: 8px; border-radius: 4px; margin-top: 4px; ${isAdmin ? '' : 'white-space: pre-wrap;'} font-family: 'Courier Prime', monospace; color: #111;">${partsFormatted || 'Nessun partecipante registrato'}</div>
+            </div>
+            <div class="scontrino-row"><span>PERIODO:</span> <span>${q.dates}</span></div>
+            <div class="scontrino-footer">
+              Grazie per aver ordinato al nostro bar! 🐾<br>
+              <span class="scontrino-barcode">||| | |||| || | |||||</span>
+            </div>
+          </div>
+        `;
+        container.appendChild(ticket);
+      });
+    }
+
+    function toggleScontrinoPaper(headerEl) {
+      playSfx('print');
+      const paper = headerEl.parentElement.querySelector('.scontrino-paper') || headerEl.nextElementSibling;
+      if(paper && paper.classList.contains('scontrino-paper')) {
+        paper.classList.toggle('open');
+      }
+    }
+
+    function removeSingleEmojiFromScontrino(questIdx, clientName, symbolIndex) {
+      event.stopPropagation();
+      playSfx('click');
+      let quest = globalQuests[questIdx];
+      let symsArray = quest.participants[clientName].split(" ").filter(Boolean);
+      let removedSymbol = symsArray.splice(symbolIndex, 1)[0];
+      
+      quest.participants[clientName] = symsArray.join(" ");
+
+      let clientObj = globalClients.find(c => c.name.toLowerCase() === clientName.toLowerCase());
+      if (clientObj && removedSymbol) {
+        let clientSymsArray = clientObj.symbols ? clientObj.symbols.split(" ").filter(Boolean) : [];
+        let globIdx = clientSymsArray.indexOf(removedSymbol);
+        if (globIdx > -1) {
+          clientSymsArray.splice(globIdx, 1);
+          clientObj.symbols = clientSymsArray.join(" ");
+        }
+      }
+
+      saveDatatoCloud(globalQuests, globalClients);
+      renderQuests(globalQuests);
+      renderClients(globalClients);
+    }
+
+    function openManageParticipantsModal(questIdx) {
+      activeManageQuestIndex = questIdx;
+      const quest = globalQuests[questIdx];
+      document.getElementById('manageQuestTitleDisplay').textContent = quest.title;
+      
+      const container = document.getElementById('manageParticipantsListContainer');
+      container.innerHTML = "";
+      
+      if (!quest.participants || Object.keys(quest.participants).length === 0) {
+        container.innerHTML = `<div style="text-align:center; color:#888; font-style:italic; font-size:0.8rem;">Nessun partecipante in questo shottino.</div>`;
+      } else {
+        for (let name in quest.participants) {
+          let syms = quest.participants[name] || "";
+          let symsArray = syms.split(" ").filter(Boolean);
+          
+          let emojisHtml = "";
+          if (symsArray.length === 0) {
+            emojisHtml = `<span style="color:#666; font-style:italic; font-size:0.75rem;">Nessun simbolo</span>`;
+          } else {
+            symsArray.forEach((s, sIdx) => {
+              emojisHtml += `<span style="background:#38204d; border:1px solid var(--accent-pink); padding:2px 6px; border-radius:4px; font-size:0.9rem; cursor:pointer;" title="Clicca per rimuovere questo simbolo" onclick="removeSingleEmojiFromQuestParticipant('${name}', ${sIdx})">${s} ✕</span>`;
+            });
+          }
+
+          const row = document.createElement('div');
+          row.style.cssText = "display:flex; flex-direction:column; gap:6px; background:#221430; padding:8px 10px; border-radius:6px; border:1px solid #523170;";
+          row.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="color:#8ab4f8; font-weight:bold; font-size:0.85rem;">@${name}</span>
+              <button class="btn-action" style="background:#8b0000; color:#fff; font-size:0.38rem; padding:4px 8px;" onclick="removeParticipantFromQuest(${questIdx}, '${name}')">Rimuovi Partecipante ❌</button>
+            </div>
+            <div style="font-size:0.75rem; color:var(--accent-purple);">Simboli attivi (clicca sulla ✕ per rimuovere il singolo punto):</div>
+            <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">${emojisHtml}</div>
+          `;
+          container.appendChild(row);
+        }
+      }
+      openModal('modalManageParticipants');
+    }
+
+    function removeSingleEmojiFromQuestParticipant(clientName, symbolIndex) {
+      playSfx('click');
+      let quest = globalQuests[activeManageQuestIndex];
+      let symsArray = quest.participants[clientName].split(" ").filter(Boolean);
+      let removedSymbol = symsArray.splice(symbolIndex, 1)[0];
+      
+      quest.participants[clientName] = symsArray.join(" ");
+
+      let clientObj = globalClients.find(c => c.name.toLowerCase() === clientName.toLowerCase());
+      if (clientObj && removedSymbol) {
+        let clientSymsArray = clientObj.symbols ? clientObj.symbols.split(" ").filter(Boolean) : [];
+        let globIdx = clientSymsArray.indexOf(removedSymbol);
+        if (globIdx > -1) {
+          clientSymsArray.splice(globIdx, 1);
+          clientObj.symbols = clientSymsArray.join(" ");
+        }
+      }
+
+      saveDatatoCloud(globalQuests, globalClients);
+      renderQuests(globalQuests);
+      renderClients(globalClients);
+      openManageParticipantsModal(activeManageQuestIndex);
+    }
+
+    function removeParticipantFromQuest(questIdx, clientName) {
+      if(event) event.stopPropagation();
+      if (!confirm(`Sei sicuro di voler rimuovere completamente @${clientName} da questo shottino?`)) return;
+      playSfx('click');
+      
+      let quest = globalQuests[questIdx];
+      let symbolsToRemove = quest.participants[clientName] || "";
+      
+      delete quest.participants[clientName];
+      
+      let clientObj = globalClients.find(c => c.name.toLowerCase() === clientName.toLowerCase());
+      if (clientObj && symbolsToRemove) {
+        let clientSymsArray = clientObj.symbols ? clientObj.symbols.split(" ").filter(Boolean) : [];
+        let toRemoveArray = symbolsToRemove.split(" ").filter(Boolean);
+        toRemoveArray.forEach(rem => {
+          let idx = clientSymsArray.indexOf(rem);
+          if (idx > -1) clientSymsArray.splice(idx, 1);
+        });
+        clientObj.symbols = clientSymsArray.join(" ");
+      }
+
+      saveDatatoCloud(globalQuests, globalClients);
+      renderQuests(globalQuests);
+      renderClients(globalClients);
+      if(document.getElementById('modalManageParticipants').style.display === 'flex') {
+        openManageParticipantsModal(questIdx);
+      }
+    }
+
+    function formatClientSymbols(symbolStr) {
+      if (!symbolStr) return "| |";
+      const order = ["👑", "❤️", "♦", "♣", "♠", "★", "☾", "♡", "♪", "✜", "𐙚", "✙"];
+      let counts = {};
+      order.forEach(e => counts[e] = 0);
+      symbolStr.split(/\s+/).forEach(s => {
+        if (counts[s] !== undefined) counts[s]++;
+        else if (s) {
+          counts[s] = (counts[s] || 0) + 1;
+          if (!order.includes(s)) order.push(s);
+        }
+      });
+      let parts = [];
+      order.forEach(e => {
+        if (counts[e] > 0) {
+          let chunk = "";
+          for(let i = 0; i < counts[e]; i++) chunk += e;
+          parts.push(`| ${chunk} |`);
+        }
+      });
+      return parts.length > 0 ? parts.join(" ") : "| |";
+    }
+
+    function renderClients(clients) {
+      clients.sort((a, b) => a.name.localeCompare(b.name));
+      const container = document.getElementById('clients-list-container');
+      container.innerHTML = "";
+      clients.forEach(c => {
+        const row = document.createElement('div');
+        row.className = "client-row";
+        row.innerHTML = `
+          <span class="client-name">@${c.name}</span>
+          <span class="client-symbols">${formatClientSymbols(c.symbols)}</span>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function populateClientSelect() {
+      const datalist = document.getElementById('clientsDatalist');
+      if (!datalist) return;
+      datalist.innerHTML = '';
+      globalClients.sort((a, b) => a.name.localeCompare(b.name));
+      globalClients.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.name;
+        datalist.appendChild(opt);
+      });
+      document.getElementById('clientNameInput').value = '';
+      selectedClientForPoints = '';
+    }
+
+    function populateQuestSelect() {
+      const select = document.getElementById('cashierQuestSelect');
+      if (!select) return;
+      select.innerHTML = '';
+      globalQuests.forEach((q, index) => {
+        const opt = document.createElement('option');
+        opt.value = index;
+        opt.textContent = q.title;
+        select.appendChild(opt);
+      });
+    }
+
+    function populateOneshotChips() {
+      const containerChips = document.getElementById('oneshotClientChips');
+      const containerMaster = document.getElementById('oneshotMasterChips');
+      if (!containerChips || !containerMaster) return;
+      
+      containerChips.innerHTML = "";
+      containerMaster.innerHTML = "";
+
+      globalClients.forEach(c => {
+        const chip = document.createElement('span');
+        chip.style.cssText = "background: #2a153d; border: 1px solid #523170; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; color: #8ab4f8;";
+        chip.textContent = "@" + c.name;
+        chip.onclick = () => {
+          playSfx('click');
+          const partInput = document.getElementById('newParticipants');
+          let currentVals = partInput.value ? partInput.value.split(',').map(s=>s.trim()).filter(Boolean) : [];
+          if (!currentVals.includes(c.name)) {
+            currentVals.push(c.name);
+            partInput.value = currentVals.join(", ");
+          }
+        };
+        containerChips.appendChild(chip);
+
+        const mChip = document.createElement('span');
+        mChip.style.cssText = "background: #38254c; border: 1px solid var(--accent-purple); padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; color: var(--accent-pink);";
+        mChip.textContent = "@" + c.name;
+        mChip.onclick = () => {
+          playSfx('click');
+          document.getElementById('newMaster').value = c.name;
+        };
+        containerMaster.appendChild(mChip);
+      });
+    }
+
+    function initEmojiPicker() {
+      const grid = document.getElementById('emojiPickerGrid');
+      grid.innerHTML = "";
+      availableEmojis.forEach(emoji => {
+        const key = document.createElement('div');
+        key.className = "register-key";
+        key.textContent = emoji;
+        key.onclick = () => {
+          playSfx('key');
+          currentSymbolsSelection += (currentSymbolsSelection ? " " : "") + emoji;
+          document.getElementById('selectedSymbolsDisplay').textContent = currentSymbolsSelection;
+        };
+        grid.appendChild(key);
+      });
+    }
+
+    function clearSymbolSelection() {
+      playSfx('key');
+      currentSymbolsSelection = "";
+      document.getElementById('selectedSymbolsDisplay').textContent = "";
+    }
+
+    function saveNewOneshot() {
+      const title = document.getElementById('newTitle').value.trim();
+      const banner = document.getElementById('newImage').value.trim();
+      const desc = document.getElementById('newDesc').value.trim();
+      let master = document.getElementById('newMaster').value.trim();
+      const participantsStr = document.getElementById('newParticipants').value.trim();
+      const dates = document.getElementById('newDates').value.trim();
+
+      if (!title) {
+        alert("Inserisci almeno il titolo dello shottino!");
+        return;
+      }
+      if (!master) {
+        alert("Seleziona un Master tra i clienti registrati cliccando sui chip dedicati!");
+        return;
+      }
+
+      if (!master.includes("👑")) {
+        master += " 👑";
+      }
+
+      let rawMasterName = master.replace("👑", "").trim();
+      let existingMasterClient = globalClients.find(c => c.name.toLowerCase() === rawMasterName.toLowerCase());
+      if (existingMasterClient) {
+        if (!existingMasterClient.symbols.includes("👑")) {
+          existingMasterClient.symbols += (existingMasterClient.symbols ? " " : "") + "👑";
+        }
+      } else {
+        globalClients.push({ name: rawMasterName, symbols: "👑" });
+      }
+
+      let participantsObj = {};
+      if (participantsStr) {
+        participantsStr.split(/[,;]/).forEach(p => {
+          let nameClean = p.trim();
+          if (nameClean) {
+            participantsObj[nameClean] = "";
+          }
+        });
+      }
+
+      globalQuests.unshift({ title, banner, desc, master, participants: participantsObj, dates });
+      saveDatatoCloud(globalQuests, globalClients);
+      renderQuests(globalQuests);
+      renderClients(globalClients);
+      closeModal('modalOneshot');
+      playSfx('print');
+
+      if (confirm("🍹 Shottino creato con successo!\n\nVuoi procedere ora con la Cassa Punti per assegnare i simboli ai partecipanti?")) {
+        setTimeout(() => {
+          openModal('modalClient');
+        }, 300);
+      }
+    }
+
+    function saveClientPoints(action) {
+      const questSelect = document.getElementById('cashierQuestSelect');
+      const questIndex = questSelect ? parseInt(questSelect.value) : 0;
+      const inputEl = document.getElementById('clientNameInput');
+      const clientName = inputEl ? inputEl.value.trim() : selectedClientForPoints;
+
+      if (!clientName) {
+        alert("Digita o seleziona un nome cliente!");
+        return;
+      }
+
+      if (!currentSymbolsSelection) {
+        alert("Seleziona almeno un simbolo dal tastierino della cassa!");
+        return;
+      }
+
+      let questObj = globalQuests[questIndex];
+      if (!questObj.participants) {
+        questObj.participants = {};
+      }
+
+      let clientObj = globalClients.find(c => c.name.toLowerCase() === clientName.toLowerCase());
+      if (!clientObj) {
+        clientObj = { name: clientName, symbols: "" };
+        globalClients.push(clientObj);
+      }
+
+      if (action === 'add') {
+        let currentQuestSyms = questObj.participants[clientName] || "";
+        questObj.participants[clientName] = currentQuestSyms + (currentQuestSyms ? " " : "") + currentSymbolsSelection;
+        
+        clientObj.symbols += (clientObj.symbols ? " " : "") + currentSymbolsSelection;
+      } else if (action === 'remove') {
+        let currentQuestSyms = questObj.participants[clientName] || "";
+        let qArray = currentQuestSyms.split(" ").filter(Boolean);
+        let toRemove = currentSymbolsSelection.split(" ").filter(Boolean);
+        
+        toRemove.forEach(rem => {
+          let idx = qArray.indexOf(rem);
+          if (idx > -1) qArray.splice(idx, 1);
+        });
+        questObj.participants[clientName] = qArray.join(" ");
+
+        let clientSymsArray = clientObj.symbols ? clientObj.symbols.split(" ").filter(Boolean) : [];
+        toRemove.forEach(rem => {
+          let idx = clientSymsArray.indexOf(rem);
+          if (idx > -1) clientSymsArray.splice(idx, 1);
+        });
+        clientObj.symbols = clientSymsArray.join(" ");
+      }
+
+      saveDatatoCloud(globalQuests, globalClients);
+      renderQuests(globalQuests);
+      renderClients(globalClients);
+      closeModal('modalClient');
+      
+      triggerTearReceiptModal(clientName, questObj.title, action === 'add' ? 'Assegnazione Punti' : 'Rimozione Punti');
+      clearSymbolSelection();
+    }
+
+    function triggerTearReceiptModal(clientName, questTitle, actionTitle) {
+      playSfx('print');
+      const modal = document.getElementById('modalTearReceipt');
+      const paper = document.getElementById('animatedReceiptPaper');
+      paper.classList.remove('tearing-cassa');
+      
+      const updatedClient = globalClients.find(c => c.name.toLowerCase() === clientName.toLowerCase());
+      
+      document.getElementById('tearReceiptContent').innerHTML = `
+        <b>CLIENTE:</b> @${clientName}<br>
+        <b>SHOTTINO:</b> ${questTitle}<br>
+        <b>OPERAZIONE:</b> ${actionTitle}<br>
+        <div style="margin-top:8px; font-size:1.05rem; color:#b00;"><b>PUNTI GLOBALI:</b><br>${formatClientSymbols(updatedClient ? updatedClient.symbols : '')}</div>
+      `;
+      modal.style.display = 'flex';
+    }
+
+    function tearAndCloseReceipt() {
+      playSfx('print');
+      const paper = document.getElementById('animatedReceiptPaper');
+      paper.classList.add('tearing-cassa');
+      setTimeout(() => {
+        document.getElementById('modalTearReceipt').style.display = 'none';
+        paper.classList.remove('tearing-cassa');
+      }, 450);
+    }
+
+    window.onload = () => {
+      updateAdminUI();
+    };
+  </script>
+</body>
+</html>
